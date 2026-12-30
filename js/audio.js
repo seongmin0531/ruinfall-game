@@ -12,6 +12,22 @@ function tn(g,t,d,f0,f1,v,type='sine'){const o=A.createOscillator();o.type=type;
 const H={};export function hold(id,type,p,v=1){if(!A||A.state!=='running')return;const t=A.currentTime;let h=H[id];if(!h){const g=A.createGain();g.gain.value=0;const pn=A.createStereoPanner();g.connect(pn);pn.connect(out);const s=A.createBufferSource();s.buffer=noise;s.loop=true;const N=[s];if(type==='fire'){const a=A.createBiquadFilter();a.type='lowpass';a.frequency.value=620;a.Q.value=.6;const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=1900;b.Q.value=.5;const bg=A.createGain();bg.gain.value=.3;const l=A.createOscillator(),lg=A.createGain();l.frequency.value=6.5;lg.gain.value=230;l.connect(lg).connect(a.frequency);l.start();s.connect(a).connect(g);s.connect(b).connect(bg).connect(g);N.push(l)}else{const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=4200;b.Q.value=1.2;const m=A.createGain();m.gain.value=.5;const l=A.createOscillator(),lg=A.createGain();l.type='square';l.frequency.value=31;lg.gain.value=.5;l.connect(lg).connect(m.gain);l.start();const o=A.createOscillator(),og=A.createGain();o.type='sawtooth';o.frequency.value=62;og.gain.value=.22;o.connect(og).connect(g);o.start();s.connect(b).connect(m).connect(g);N.push(l,o)}s.start(t,Math.random());h=H[id]={g,pn,N}}
  const dx=p.x-L.x,dz=p.z-L.z,d=Math.hypot(dx,p.y-L.y,dz);h.pn.pan.value=d>.5?(dx*L.r.x+dz*L.r.z)/d*.8:0;h.g.gain.setTargetAtTime((type==='fire'?.85:.5)*v/(1+d*d*.004),t,.05);clearTimeout(h.to);h.to=setTimeout(()=>{h.g.gain.setTargetAtTime(0,A.currentTime,.09);delete H[id];setTimeout(()=>{h.N.forEach(n=>n.stop());h.pn.disconnect()},700)},240)}
 const S={
+ // 부서지는 맵
+ crumble:(g,t)=>{nz(g,t,.5,1900,120,1);tn(g,t,.35,95,34,.9);for(let i=0;i<9;i++)nz(g,t+.05+Math.random()*.7,.07,1600+Math.random()*1500,500,.34*(1-i*.07),'bandpass',1.6);nz(g,t+.25,1.1,500,90,.4)},
+ crackw:(g,t)=>{for(let i=0;i<6;i++)nz(g,t+i*.03+Math.random()*.03,.05,3200-i*250,700,.75,'bandpass',2.2);tn(g,t,.14,240,70,.5,'triangle');nz(g,t+.1,.5,1200,200,.35)},
+ crunchm:(g,t)=>{nz(g,t,.3,3800,300,.8);[410,633,977,1490].forEach(f=>tn(g,t,.5,f,f*.93,.1,'square'));tn(g,t,.3,120,40,.8)},
+ // 모으기와 짐승
+ chargeup:(g,t)=>{tn(g,t,1,110,520,.13,'triangle');tn(g,t,1,166,784,.08);nz(g,t,1,400,3800,.11,'bandpass',4)},
+ cannon:(g,t)=>{tn(g,t,.9,170,26,1.5);nz(g,t,.5,6500,200,.9);nz(g,t,.05,9000,4000,.7,'highpass');[392,587,880].forEach(f=>tn(g,t,.7,f*1.6,f*.6,.09,'sawtooth'));nz(g,t+.1,1.3,700,60,.6)},
+ rail:(g,t)=>{tn(g,t,.35,3200,160,.3,'sawtooth');nz(g,t,.7,9000,900,.4,'bandpass',2);tn(g,t,.6,95,28,1.1)},
+ launcher:(g,t)=>{nz(g,t,.16,1400,260,.8);tn(g,t,.18,210,60,1);nz(g,t+.06,.5,2600,700,.2,'bandpass')},
+ seal:(g,t)=>{tn(g,t,.22,620,1240,.13,'triangle');tn(g,t+.03,.3,930,1500,.07);nz(g,t,.2,700,3600,.22,'bandpass',1.4)},
+ whirl:(g,t)=>{for(let i=0;i<9;i++)nz(g,t+i*.075,.08,900,2600,.26,'bandpass',2.4)},
+ bite:(g,t)=>{nz(g,t,.06,2600,700,.7);tn(g,t,.16,150,70,.5,'sawtooth')},
+ howl:(g,t)=>{[1,1.26].forEach((k,i)=>{tn(g,t+i*.12,.32,300*k,520*k,.13,'triangle');tn(g,t+.3+i*.12,.95,530*k,410*k,.15,'triangle')});nz(g,t+.2,1,900,700,.05,'bandpass',6)},
+ screech:(g,t)=>{tn(g,t,.5,2700,1650,.12,'sawtooth');tn(g,t+.02,.5,2760,1600,.1,'square');nz(g,t,.45,4200,2300,.24,'bandpass',4)},
+ fwing:(g,t)=>{for(let i=0;i<4;i++)nz(g,t+i*.19,.17,260,900,.5,'bandpass',.8)},
+ roar:(g,t)=>{[58,73,87].forEach((f,i)=>{tn(g,t,.35,f*.8,f*1.7,.42,'sawtooth');tn(g,t+.33,1.2,f*1.7,f*.62,.42,'sawtooth')});nz(g,t,1.6,700,240,.8,'bandpass',.8);nz(g,t+.1,1.4,240,70,.9)},
  // 마법
  arcane:(g,t)=>{[330,495,742,1110].forEach((f,i)=>{tn(g,t+i*.018,.45,f,f*1.5,.13,i%2?'triangle':'sine')});nz(g,t,.35,900,6500,.16,'bandpass',2);tn(g,t,.3,160,60,.5)},
  rune:(g,t)=>{[196,294,440,587].forEach((f,i)=>tn(g,t+i*.05,1.1,f,f*1.012,.11,'triangle'));nz(g,t,.9,400,5200,.13,'bandpass',4);tn(g,t,.9,70,110,.4)},
