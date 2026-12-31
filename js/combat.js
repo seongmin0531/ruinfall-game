@@ -45,7 +45,7 @@ export class Combat{
   else if(w==='plasma'){a.rofT=t+.13;a.mag--;ev.e=this.shots(a,[this.spread(d,.009)],95,h=>[(h.head?24:15.5)*lerp(1,.6,sstep(35,75,h.t)),{h:h.head,w:'lmb'}])}
   else if(w==='mcannon'){a.rofT=t+.11;a.arm=a.arm?0:1;ev.n=a.arm;ev.e=this.shots(a,[this.spread(d,.012)],110,h=>[(h.head?25:18)*lerp(1,.6,sstep(35,85,h.t)),{h:h.head,w:'lmb'}])}
   else if(w==='staff'){a.rofT=t+.52}
-  else if(w==='seal'){const f=this.on(a,'bird');a.rofT=t+(f?.2:.42);if(f)ev.f=1}
+  else if(w==='seal'){const f=this.on(a,'bird');a.rofT=t+(f?.3:.42);if(f)ev.f=1}
   else if(w==='spark'){a.rofT=t+.14;const o=this.eye(a);const hs=[];let from=o,dir=d,ex=new Set([a]);for(let j=0;j<3;j++){let b=null,bs=j?7:15,bv=null,bF=1;for(const c of G.actors.values()){if(ex.has(c)||c.dead||!c.hero||c.invis)continue;const p=V(c.pos.x,c.pos.y+1.1,c.pos.z),q=p.clone().sub(from),l=q.length();if(l>(j?7:15))continue;const fd=q.clone().normalize().dot(dir);if(!j&&fd<(l<3?.8:.965))continue;if(l<bs&&G.world.los(from,p)){bs=l;b=c;bv=p;bF=j?1:l<2?1:lerp(.45,1.3,sstep(.97,.9965,fd))}}if(!b)break;ex.add(b);hs.push(b.id);this.hit(a,b,[13,6,4][j]*bF,{w:'lmb'});from=bv}ev.h=hs;if(!hs.length){const w2=G.world.ray(o,d,13);const z=this.rayActors(o,d,w2,a);if(z?.z)G.hitTurret(a,z.z,14);ev.v=arr(o.clone().addScaledVector(d,Math.min(w2,13)))}}
   if(ev.d===undefined)ev.d=0;ev.r=[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)];a.breakStealth?.();this.atkFx(ev,true);G.send(ev,true);if(MAG[w]&&a.mag<=0&&!this.on(a,'free'))this.after(.25,()=>this.reload(a),a)}
  reload(a){const w=a.H.wep;if(!MAG[w]||a.reT||a.mag>=MAG[w]||a.dead)return;a.reT=this.now+RELOAD[w];a.reS=this.now;play('reload',a.pos,.5)}
