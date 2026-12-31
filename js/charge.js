@@ -6,28 +6,35 @@ import {Combat} from './combat.js';
 import './skills.js';
 import {Model} from './actor.js';
 import {beast,dragonHead,dragonBody,spirit} from './beasts.js';
-import {MAG} from './heroes.js';
+import {MAG,HM} from './heroes.js';
 import {play} from './audio.js';
+import {botStep} from './bots.js';
 const UP=V(0,1,0),TAU=Math.PI*2,flat=d=>V(d.x,0,d.z).normalize(),JADE=0x30ffb8,GOLD=0xffd070;
 const arr=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],ar4=v=>[+v.x.toFixed(4),+v.y.toFixed(4),+v.z.toFixed(4)];
 const AB=new Set(['rmb','shift','e','q']);
-const P=Combat.prototype,at0=P.attack,can0=P.can,cast0=P.cast,hit0=P.hit,af0=P.atkFx,play0=P.play;
+const P=Combat.prototype,at0=P.attack,can0=P.can,cast0=P.cast,hit0=P.hit,af0=P.atkFx,play0=P.play,tur0=P.turFx;
 Object.assign(P,{
  // 능력 칸을 쓰지 않는 사건 (모으기, 이어지는 기술)
- fire(a,s,x={}){const e={k:'c',i:a.id,s,o:arr(this.eye(a)),d:ar4(a.aim),p:arr(a.aimP),...x};a.combat=this.now;if(s!=='c0'&&s!=='c1')a.breakStealth?.();this.play(e,true);this.G.send(e)},
- play(e,A){if(AB.has(e.s))return play0.call(this,e,A);const a=this.G.actors.get(e.i);if(!a||a.dead||!a.hero)return;const v=q=>V(+q[0]||0,+q[1]||0,+q[2]||0);if(!Array.isArray(e.o)||!Array.isArray(e.d)||!Array.isArray(e.p))return;if(e.s==='c0')return this.cg0(a);if(e.s==='c1')return this.cg1(a);const f=a.hero+'_'+e.s;if(!['ch','tp','dive','land'].includes(e.s)||!this[f])return;if(e.s==='ch'){this.cg1(a);a.fireT=this.now}this[f](a,v(e.o),v(e.d).normalize(),v(e.p),A,e)},
+ fire(a,s,x={}){const e={k:'c',i:a.id,s,o:arr(this.eye(a)),d:ar4(a.aim),p:arr(a.aimP),mm:a.mech?1:undefined,...x};a.combat=this.now;if(s!=='c0'&&s!=='c1')a.breakStealth?.();this.play(e,true);this.G.send(e)},
+ play(e,A){if(AB.has(e.s))return play0.call(this,e,A);const a=this.G.actors.get(e.i);if(!a||a.dead||!a.hero)return;const v=q=>V(+q[0]||0,+q[1]||0,+q[2]||0);if(!Array.isArray(e.o)||!Array.isArray(e.d)||!Array.isArray(e.p))return;if(e.s==='c0')return this.cg0(a);if(e.s==='c1')return this.cg1(a);if(e.s==='mel')return this.punch(a,v(e.d).normalize(),A);const f=a.hero+(e.mm?'M':'')+'_'+e.s;if(!['ch','tp','dive','land'].includes(e.s)||!this[f])return;if(e.s==='ch'){this.cg1(a);a.fireT=this.now}this[f](a,v(e.o),v(e.d).normalize(),v(e.p),A,e)},
  can(a,s){if(a.hero==='haram'&&s==='shift'&&this.on(a,'bird'))return!a.dead&&!this.on(a,'stun')&&this.now-a.birdT>.5&&!(a.dashT>this.now);if(a.hero==='muyeong'&&s==='rmb'&&a.shu?.live&&this.now-a.shu.t0>.25)return!a.dead&&!this.on(a,'stun');return can0.call(this,a,s)},
  cast(a,s,x){if(!this.can(a,s))return false;if(a.cg)this.stopCg(a);if(a.hero==='haram'&&s==='shift'&&this.on(a,'bird')){this.fire(a,'dive');return true}if(a.hero==='muyeong'&&s==='rmb'&&a.shu?.live){this.fire(a,'tp',{p:arr(a.shu.p)});return true}return cast0.call(this,a,s,x)},
+ // 누구나 쓰는 근접공격(T): 캐릭터 공격력 배율과 상관없이 같은 피해
+ canMel(a){return!a.dead&&!!a.hero&&!this.on(a,'stun')&&!this.on(a,'bird')&&(a.cd.mel??0)<=this.now},
+ bash(a){if(!this.canMel(a))return false;if(a.cg)this.stopCg(a);a.cd.mel=this.now+1;a.rofT=Math.max(a.rofT??0,this.now+.4);a.lunge=this.on(a,'root')?0:.12;a.zoom=false;this.fire(a,'mel');return true},
+ punch(a,d,A){const fx=this.G.fx,M=a.model,mk=a.mech,w=a.H.wep,b=mk?1.7:1;a.fireT=this.now;a.melT=this.now;M?.swing({katana:'k2',hammer:'h1',staff:'k0',spark:'sealR',seal:'sealR'}[w]??'butt',.38);play('heavy',a.pos,mk?1.3:.8);
+  this.after(.12,()=>{const c=this.eye(a).addScaledVector(d,.9*b).add(V(0,-.25,0));fx.crescent(()=>c,d.clone(),0xf4ead8,1.15*b,.16,.5);if(!A)return;const h0=this.hit;let n=0;this.hit=(s,t,q,o)=>{n++;h0.call(this,s,t,q/(s.H.atk??1),o)};try{this.melee(a,mk?3.8:2.4,.95,mk?105:70,{w:'mel',kb:mk?12:7})}finally{this.hit=h0}if(n)play('crunch',a.pos,.7)},a)},
  stopCg(a){if(a.cg){a.cg=0;this.fire(a,'c1')}},
  hit(a,h,n,o={}){hit0.call(this,a,h,n,o);if(o.w==='lmb'&&a.H?.ch?.g&&(h.a??h)?.hero)a.gg=Math.min(1,(a.gg??0)+1/a.H.ch.g)},
  attack(a,down,dt){const c=a.H.ch,t=this.now;if(a.dead||!c||this.on(a,'bird')||this.on(a,'stun')||a.reT){if(a.cg)this.stopCg(a);a.lm=0;a.lq=0;return at0.call(this,a,down,dt)}
   // 연사 무기: 맞힐수록 게이지가 차고, 가득 차면 다음 공격에 강력한 한 발이 함께 나간다
   if(c.g){const r=a.rofT;at0.call(this,a,down,dt);if((a.gg??0)>=1&&down&&a.rofT!==r&&a.rofT>t){a.gg=0;this.fire(a,'ch')}return}
   if(a.bot){if(a.cg)down=true;else if(!(down&&t>(a.cgN??=t+rand(2,6))))return at0.call(this,a,down,dt);else{a.cgN=t+rand(4,9);a.cg=t;this.fire(a,'c0')}if(t-a.cg>=c.t+.08){a.cg=0;a.rofT=t+.5;if(MAG[a.H.wep])a.mag=Math.max(0,a.mag-1);this.fire(a,'ch')}else{a.fireT=t;a.combat=t}return}
-  if(down){if(!a.lm){a.lm=1;a.lmT=t;a.lq=1}if(a.lq){const r=a.rofT;at0.call(this,a,true,dt);if(a.rofT!==r)a.lq=0;return}at0.call(this,a,false,dt);
-   if(!a.cg&&t-a.lmT>.2&&!(MAG[a.H.wep]&&a.mag<=0)){a.cg=t;a.cgF=0;this.fire(a,'c0')}if(a.cg){a.fireT=t;a.combat=t;a.firing=true;if(!a.cgF&&t-a.cg>=c.t&&t>=a.rofT){a.cgF=1;play('ready',a.pos,.7);this.G.fx.star((a.model?.muzzle()??this.eye(a)),a.H.col,.6)}}return}
-  a.lm=0;a.lq=0;if(a.cg){const full=t-a.cg>=c.t&&t>=a.rofT;a.cg=0;a.cgF=0;if(full){a.rofT=t+.5;if(MAG[a.H.wep])a.mag=Math.max(0,a.mag-1);this.fire(a,'ch')}else{this.fire(a,'c1');at0.call(this,a,true,dt)}return}
-  at0.call(this,a,false,dt)},
+  // 모으기 키를 누른 채 좌클릭을 누르고 있을 때만 모은다. 그냥 누르고 있으면 계속 연사
+  if(down&&(a.chK||a.cg)&&!(MAG[a.H.wep]&&a.mag<=0)){at0.call(this,a,false,dt);
+   if(!a.cg){a.cg=t;a.cgF=0;this.fire(a,'c0')}if(a.cg){a.fireT=t;a.combat=t;a.firing=true;if(!a.cgF&&t-a.cg>=c.t&&t>=a.rofT){a.cgF=1;play('ready',a.pos,.7);this.G.fx.star((a.model?.muzzle()??this.eye(a)),a.H.col,.6)}}return}
+  a.lm=0;a.lq=0;if(a.cg){const full=t-a.cg>=c.t&&t>=a.rofT;a.cg=0;a.cgF=0;if(full){a.rofT=t+.5;if(MAG[a.H.wep])a.mag=Math.max(0,a.mag-1);this.fire(a,'ch')}else this.fire(a,'c1');return}
+  at0.call(this,a,down,dt)},
  // ---------- 모으는 모습: 무기별 자세 + 손앞에 차례로 열리는 마법진
  cg0(a){const fx=this.G.fx,c=a.H.ch;this.cg1(a);if(!c?.t)return;const w=a.H.wep,M=a.model,t0=this.now,O=a.cgO=[];if(M)M.hold=w;play('chargeup',a.pos,.8);const mg=w==='staff'||w==='seal',c1=a.H.col,c2=w==='seal'?GOLD:w==='staff'?0x60e8ff:0xffffff;const at=k=>()=>{const f=a.aim.clone();return{p:this.eye(a).addScaledVector(f,k).add(V(0,-.12,0)),d:f}};
   const add=(r,k,o)=>O.push(fx.sigil(this.eye(a),r,o.c??c1,5,{at:at(k),...o}));if(mg){add(1.15,1.5,{n:8,k:3,sp:3,c2});this.after(c.t*.33,()=>{if(a.cgO===O)add(1.75,2.15,{n:6,k:2,sp:-4,c:c2,c2:c1})});this.after(c.t*.66,()=>{if(a.cgO===O){add(2.4,2.9,{n:9,k:4,sp:5,c2});play('rune',a.pos,.6)}})}else if(w!=='katana'&&w!=='hammer')add(.42,1.15,{n:6,k:2,sp:6,c2});
@@ -62,9 +69,21 @@ Object.assign(P,{
  muyeong_e(a,o,d,p,A){const fx=this.G.fx;play('portal',a.pos,.7);a.st.stealth=this.now+4;a.st.haste=this.now+4;a.sneak=true;fx.smoke(a.pos.clone().add(V(0,.9,0)),34,{c:0x08070c,c1:0x2a2434,s:.8,s1:3,a:.85,r:1,sp:3,l:1.6});fx.sigil(a.pos,3,0xb01028,1,{ground:1,n:5,k:2,sp:5});
   // 분신 셋이 흩어져 달린다
   const f=flat(d);for(const k of[-.7,.7,Math.PI]){const m=new Model(),v=f.clone().applyAxisAngle(UP,k).multiplyScalar(6.6),q=a.pos.clone();this.G.scene.add(m.root);m.load('muyeong');const w=this.G.world,vy=V(v.x,0,v.z);let l=0;this.zone({src:a,p:q,r:0,d:3+rand(.6),every:9,tick(){},g:m.root,vis:z=>{const dt=Math.min(.05,z.t-l);l=z.t;vy.x=v.x;vy.z=v.z;vy.y-=20*dt;const r=w.move(q,vy,dt);if(r.gr)vy.y=0;m.update(dt,{pos:q,yaw:Math.atan2(-v.x,-v.z),pitch:0,vx:v.x,vz:v.z,gr:r.gr})},end:()=>{m.ok=false;fx.smoke(q.clone().add(V(0,.9,0)),14,{c:0x08070c,c1:0x3a3444,s:.5,s1:1.8,a:.8,l:.9});fx.star(q.clone().add(V(0,1,0)),0xff2030,.8)}})}},
- // 천 번의 칼날: 주변 10m를 난도질하고 X자로 가른 뒤, 7초 동안 칼바람
- muyeong_q(a,o,d,p,A){const fx=this.G.fx,c=a.pos.clone();a.st.blade=this.now+8.2;a.st.haste=this.now+8.2;a.st.evade=this.now+1;play('blade',c,2);fx.sigil(c,10,0xff1828,1.5,{ground:1,n:5,k:2,sp:3});a.model?.spin(3,1);for(let i=0;i<18;i++)this.after(.08+i*.052,()=>{const n=rand(TAU),r=Math.sqrt(rand())*8,q=c.clone().add(V(Math.cos(n)*r,rand(.6,2.6),Math.sin(n)*r)),v=V(rand(-1,1),rand(-.5,.5),rand(-1,1)).normalize();fx.B.add(q.clone().addScaledVector(v,-5),q.clone().addScaledVector(v,5),i%3?0xff2030:0xffffff,.09,.2,{m:7});if(i%3===0){play('blade',q,.9);fx.ghost(q.clone().setY(this.gnd(q.x,q.z,c.y+1.5)),0xff2030,1);fx.crack(q,3.2,.8)}if(A&&i%3===2)this.foes(a,c,10,b=>this.hit(a,b,28,{w:'q'}))});
-  this.after(1.12,()=>{const e=c.clone().add(V(0,1.5,0)),r=V(-d.z,0,d.x).normalize();play('blade',c,2);play('slash',c,2);for(const s of[1,-1]){const v=r.clone().multiplyScalar(9).add(V(0,s*5,0));fx.B.add(e.clone().sub(v),e.clone().add(v),0xffffff,.16,.4,{m:9});fx.B.add(e.clone().sub(v),e.clone().add(v),0xff1828,.5,.5,{m:4})}fx.crack(e,8,1);fx.debris(c,24,10,.12);if(A)this.foes(a,c,10,b=>this.hit(a,b,80,{k:V(0,6,0),w:'q'}))},a)},
+ // 오영분신: 체력이 본체의 3분의 1인 분신 다섯이 적을 쫓아가 벤다. 시전자 화면에서 움직이고 위치를 모두에게 보낸다
+ muyeong_q(a,o,d,p,A){const fx=this.G.fx,w=this.G.world,f=flat(d),K=[];play('portal',a.pos,1.4);play('blade',a.pos,1.6);fx.sigil(a.pos,5.5,0xff1828,1.8,{ground:1,n:5,k:2,sp:4});a.model?.swing('k2',.5);a.st.evade=this.now+.5;const n0=a.qn=(a.qn??0)+1;
+  for(let i=0;i<5;i++){const n=i/5*TAU,q=a.pos.clone().add(V(f.x*Math.cos(n)-f.z*Math.sin(n),0,f.z*Math.cos(n)+f.x*Math.sin(n)).multiplyScalar(2.6));q.y=w.floor(q.x,q.z,a.pos.y+1.4);const m=new Model(),v=V();this.G.scene.add(m.root);m.load('muyeong').then(()=>m.glow(0xff1020,.3));
+   fx.smoke(q.clone().add(V(0,.9,0)),16,{c:0x08070c,c1:0x3a2430,s:.6,s1:2.1,a:.85,l:1});fx.star(q.clone().add(V(0,1.1,0)),0xff2030,1.1);fx.pillar(q,0xff2030,.5,7,.45);
+   K.push(this.zone({src:a,p:q,r:0,d:12+i*.08,every:.05,hp:Math.round(HM.muyeong.hp/3),body:1,auth:A,g:m.root,cl:n0,ix:i,uid:a.id+'-k'+n0+'-'+i,yw:Math.atan2(-f.x,-f.z),v,m,n:0,at:.45+i*.09,
+    slash:z=>{m.swing('k'+(z.n%3),.36);if(m.ok)fx.trail(m,0xff3040,.3,1.5);play('slash',q,.5)},
+    vis:z=>{const dt=Math.min(.05,z.t-(z.lt??0));z.lt=z.t;if(a.dead){z.d=0;return}if(A)this.cloneAI(a,z,dt);else if(z.net){const l=q.distanceTo(z.net);if(l>6)q.copy(z.net);else q.lerp(z.net,1-Math.exp(-14*dt))}m.update(dt,{pos:q,yaw:z.yw,pitch:0,vx:v.x,vz:v.z,gr:z.gr??true})},tick(){},
+    end:()=>{m.ok=false;fx.smoke(q.clone().add(V(0,.9,0)),14,{c:0x08070c,c1:0x3a3444,s:.5,s1:1.8,a:.8,l:.9});fx.star(q.clone().add(V(0,1,0)),0xff2030,.9);play('blink',q,.5)}}))}
+  if(A)this.zone({src:a,p:V(),r:0,d:12.6,every:.09,auth:A,vis(){},tick:()=>{const P=K.filter(z=>this.zn.includes(z)).map(z=>[z.ix,...arr(z.p),+z.yw.toFixed(2),+z.v.x.toFixed(1),+z.v.z.toFixed(1),z.n]);if(P.length)this.G.send({k:'t',i:a.id,u:a.id+'-k'+n0,P},true)}})},
+ // 분신은 보통 봇과 같은 머리로 움직인다. 능력은 못 쓰고 발이 1.3배 빠르다
+ cloneAI(a,z,dt){const w=this.G.world,q=z.p,v=z.v,H=HM.muyeong,NO=1e9;const B=z.bt??={id:z.uid,own:a,bot:true,diff:1,hero:'muyeong',H,pos:q,vel:v,st:{},cd:{rmb:NO,shift:NO,e:NO,mel:NO},ult:0,hp:H.hp,yaw:z.yw,pitch:0,aim:V(),aimP:V(),lastHurt:-99,gr:true};
+  const r=botStep(this.G,B,dt);z.yw=B.yaw;const T=B.b.tg,near=T&&!T.dead?T.pos.distanceTo(q):99,sp=near>3.2?10.7:5.6,k=1-Math.exp(-(B.gr?11:2.8)*dt);v.x+=(r.w.x*sp-v.x)*k;v.z+=(r.w.z*sp-v.z)*k;if(r.jump&&B.gr)v.y=7.5;v.y-=21*dt;const m=w.move(q,v,dt);z.gr=B.gr=m.gr;
+  if(r.fire&&z.t>z.at){const n=z.n%4,D=n===3?.47:.36;z.at=z.t+D;z.n++;z.slash(z);this.after(D*.42,()=>{if(!(z.hp>0)||a.dead||!this.zn.includes(z))return;const e=this.eye(B),f=V(-Math.sin(B.yaw),0,-Math.cos(B.yaw));for(const b of this.G.actors.values()){if(b===a||b.dead||!b.hero)continue;const c=V(b.pos.x,b.pos.y+1,b.pos.z),g=c.clone().sub(e),l=g.length();if(l>3.9||Math.abs(g.y)>2.4||l>1.1&&g.setY(0).normalize().dot(f)<.58||!w.los(e,c))continue;this.hit(a,b,20,{w:'q'})}})}},
+ // 다른 사람 화면: 분신 위치 받기
+ turFx(e){if(!Array.isArray(e.P))return tur0.call(this,e);for(const r of e.P.slice(0,5)){if(!Array.isArray(r)||!r.every(Number.isFinite))continue;const z=this.zn.find(q=>q.uid===e.u+'-'+r[0]);if(!z||z.auth)continue;(z.net??=V()).set(r[1],r[2],r[3]);z.yw=r[4];z.v.set(r[5],0,r[6]);if(r[7]>z.n){z.n=r[7];z.slash(z)}}},
  // ================= 하람: 환수 소환사
  // 늑대 무리
  haram_rmb(a,o,d,p,A){const fx=this.G.fx,w=this.G.world,f=flat(d),r=V(-f.z,0,f.x);a.model?.swing('open',.6);play('howl',a.pos,1.2);for(const k of[-1,0,1]){const q=a.pos.clone().addScaledVector(f,k?1.4:2.4).addScaledVector(r,k*1.7);q.y=this.gnd(q.x,q.z,a.pos.y+1);fx.sigil(q,1.5,JADE,.8,{ground:1,c2:GOLD,n:6,k:2,sp:6});fx.pillar(q,JADE,.6,7,.5);const g=beast('wolf',JADE,GOLD);g.scale.setScalar(1.25);this.G.scene.add(g);const v=f.clone().applyAxisAngle(UP,-k*.12).multiplyScalar(12);let l=0,tg=null,nb=0,ph=rand(6),bt=0,yw=Math.atan2(-f.x,-f.z);

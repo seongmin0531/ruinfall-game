@@ -12,6 +12,17 @@ function tn(g,t,d,f0,f1,v,type='sine'){const o=A.createOscillator();o.type=type;
 const H={};export function hold(id,type,p,v=1){if(!A||A.state!=='running')return;const t=A.currentTime;let h=H[id];if(!h){const g=A.createGain();g.gain.value=0;const pn=A.createStereoPanner();g.connect(pn);pn.connect(out);const s=A.createBufferSource();s.buffer=noise;s.loop=true;const N=[s];if(type==='fire'){const a=A.createBiquadFilter();a.type='lowpass';a.frequency.value=620;a.Q.value=.6;const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=1900;b.Q.value=.5;const bg=A.createGain();bg.gain.value=.3;const l=A.createOscillator(),lg=A.createGain();l.frequency.value=6.5;lg.gain.value=230;l.connect(lg).connect(a.frequency);l.start();s.connect(a).connect(g);s.connect(b).connect(bg).connect(g);N.push(l)}else{const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=4200;b.Q.value=1.2;const m=A.createGain();m.gain.value=.5;const l=A.createOscillator(),lg=A.createGain();l.type='square';l.frequency.value=31;lg.gain.value=.5;l.connect(lg).connect(m.gain);l.start();const o=A.createOscillator(),og=A.createGain();o.type='sawtooth';o.frequency.value=62;og.gain.value=.22;o.connect(og).connect(g);o.start();s.connect(b).connect(m).connect(g);N.push(l,o)}s.start(t,Math.random());h=H[id]={g,pn,N}}
  const dx=p.x-L.x,dz=p.z-L.z,d=Math.hypot(dx,p.y-L.y,dz);h.pn.pan.value=d>.5?(dx*L.r.x+dz*L.r.z)/d*.8:0;h.g.gain.setTargetAtTime((type==='fire'?.85:.5)*v/(1+d*d*.004),t,.05);clearTimeout(h.to);h.to=setTimeout(()=>{h.g.gain.setTargetAtTime(0,A.currentTime,.09);delete H[id];setTimeout(()=>{h.N.forEach(n=>n.stop());h.pn.disconnect()},700)},240)}
 const S={
+ // 물
+ splash:(g,t)=>{nz(g,t,.12,1800,500,.9);nz(g,t+.04,.75,900,2600,.6,'bandpass',.7);nz(g,t+.2,.9,3200,900,.3,'bandpass',.8);tn(g,t,.3,150,55,.7);for(let i=0;i<7;i++)tn(g,t+.18+Math.random()*.6,.07,500+Math.random()*700,900+Math.random()*900,.07)},
+ wade:(g,t)=>{nz(g,t,.24,700,1900,.4,'bandpass',.9);for(let i=0;i<3;i++)tn(g,t+.05+Math.random()*.2,.06,420+Math.random()*500,800+Math.random()*600,.06)},
+ // 로봇과 광선
+ plasma:(g,t)=>{tn(g,t,.12,1500,300,.2,'sawtooth');tn(g,t,.14,2400,600,.1);nz(g,t,.07,6000,2000,.25,'bandpass',2)},
+ mcannon:(g,t)=>{nz(g,t,.16,3200,260,.8);tn(g,t,.14,130,42,1);nz(g,t,.03,9000,4000,.35,'highpass')},
+ missile:(g,t)=>{nz(g,t,.1,900,3600,.5,'bandpass',1);nz(g,t+.05,.8,2600,300,.5);tn(g,t,.2,160,60,.5)},
+ laser:(g,t)=>{[110,165.5,221].forEach((f,i)=>tn(g,t,1.7,f*(i?1:1.02),f*.97,.24,'sawtooth'));tn(g,t,1.7,1760,1500,.07,'square');nz(g,t,1.7,5200,2600,.3,'bandpass',2)},
+ mstep:(g,t)=>{tn(g,t,.2,80,30,1.1);nz(g,t,.12,900,160,.5);nz(g,t+.05,.1,2600,1800,.12,'bandpass',5)},
+ mount:(g,t)=>{for(let i=0;i<4;i++){nz(g,t+i*.13,.06,2800,1500,.6,'bandpass',4);tn(g,t+i*.13,.12,140+i*30,70,.5,'square')}tn(g,t+.5,.9,90,720,.25,'sawtooth');[440,660,880].forEach((f,i)=>tn(g,t+.75+i*.08,.35,f,f,.1))},
+ alarm:(g,t)=>{for(let i=0;i<3;i++)tn(g,t+i*.14,.1,980,760,.14,'square')},
  // 부서지는 맵
  crumble:(g,t)=>{nz(g,t,.5,1900,120,1);tn(g,t,.35,95,34,.9);for(let i=0;i<9;i++)nz(g,t+.05+Math.random()*.7,.07,1600+Math.random()*1500,500,.34*(1-i*.07),'bandpass',1.6);nz(g,t+.25,1.1,500,90,.4)},
  crackw:(g,t)=>{for(let i=0;i<6;i++)nz(g,t+i*.03+Math.random()*.03,.05,3200-i*250,700,.75,'bandpass',2.2);tn(g,t,.14,240,70,.5,'triangle');nz(g,t+.1,.5,1200,200,.35)},

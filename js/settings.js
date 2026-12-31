@@ -1,8 +1,8 @@
 // 설정: 감도, 조준점, 화면, 키 (전부 이 브라우저에 저장)
 export const DEF={sens:1,ads:.8,scope:.6,inv:false,adsT:false,assist:.5,vol:.7,q:'auto',fov:78,view:'3',shake:1,nums:true,
  xh:{t:'cross',c:'#ffffff',f:'#ff4a35',len:9,th:2,gap:6,op:1,ol:true,dot:true,ds:2,dyn:true},
- keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',slide:'KeyC',a2:'Mouse2',a3:'KeyF',a4:'KeyE',ult:'KeyQ',reload:'KeyR',view:'KeyV',info:'KeyB',board:'Tab',hero:'KeyH'}};
-export const KEYS={fwd:'앞으로',back:'뒤로',left:'왼쪽',right:'오른쪽',run:'달리기',jump:'점프',slide:'슬라이딩',a2:'능력 1',a3:'능력 2',a4:'능력 3',ult:'궁극기',reload:'재장전',view:'1·3인칭 전환',info:'스킬 정보표',board:'순위표',hero:'캐릭터 변경'};
+ keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',slide:'KeyC',charge:'KeyX',a2:'Mouse2',a3:'KeyF',a4:'KeyE',ult:'KeyQ',reload:'KeyR',melee:'KeyT',view:'KeyV',info:'KeyB',board:'Tab',hero:'KeyH'}};
+export const KEYS={fwd:'앞으로',back:'뒤로',left:'왼쪽',right:'오른쪽',run:'달리기',jump:'점프',slide:'웅크리기 (꾹) · 슬라이딩',charge:'모으기 (+ 좌클릭)',a2:'능력 1',a3:'능력 2',a4:'능력 3',ult:'궁극기',reload:'재장전',melee:'근접공격',view:'1·3인칭 전환',info:'스킬 정보표',board:'순위표',hero:'캐릭터 변경'};
 const N={Space:'Space',ShiftLeft:'Shift',ShiftRight:'오른쪽 Shift',ControlLeft:'Ctrl',AltLeft:'Alt',Tab:'Tab',CapsLock:'Caps',Mouse1:'휠클릭',Mouse2:'우클릭',Mouse3:'옆버튼1',Mouse4:'옆버튼2',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
 export const keyName=c=>N[c]??(c??'없음').replace(/^(Key|Digit)/,'');
 let last='';
